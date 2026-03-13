@@ -1,0 +1,50 @@
+services:
+  api:
+    build: .
+    container_name: room418-api
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3418:3418"
+    environment:
+      - NODE_ENV=production
+      - PORT=3418
+      - REDIS_URL=redis://:${REDIS_PASSWORD:-room418-internal-only}@redis:6379
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - room418
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  redis:
+    image: redis:7-alpine
+    container_name: room418-redis
+    restart: unless-stopped
+    command: >
+      redis-server
+      --maxmemory 128mb
+      --maxmemory-policy allkeys-lru
+      --save 60 100
+      --save 300 1
+      --appendonly yes
+      --requirepass ${REDIS_PASSWORD:-room418-internal-only}
+    volumes:
+      - redis-data:/data
+    networks:
+      - room418
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-room418-internal-only}", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+networks:
+  room418:
+    driver: bridge
+
+volumes:
+  redis-data:

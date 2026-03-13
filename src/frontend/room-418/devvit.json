@@ -39,6 +39,10 @@
         "SUBMIT_COMMENT",
         "SUBSCRIBE_TO_SUBREDDIT"
       ]
+    },
+    "http": {
+      "enable": true,
+      "domains": ["room-418.escapemobius.cc"]
     }
   },
   "triggers": {

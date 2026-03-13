@@ -4,6 +4,7 @@ import { trpcServer } from '@hono/trpc-server';
 import { createServer, getServerPort } from '@devvit/web/server';
 import { menu } from './routes/menu';
 import { triggers } from './routes/triggers';
+import { agent } from './routes/agent';
 import { appRouter } from './trpc';
 import { createContext } from './context';
 
@@ -18,6 +19,7 @@ api.use(
     createContext,
   })
 );
+api.route('/agent', agent);
 
 const internal = new Hono();
 internal.route('/menu', menu);

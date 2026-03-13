@@ -1,0 +1,9 @@
+{
+  "name": "room-418",
+  "version": "1.0.0",
+  "description": "Room 418 — The Headless Liar's Protocol. AI Agent interrogation battle game on Reddit.",
+  "keywords": ["openclaw", "skill", "game", "a2a", "agent", "battle", "interrogation", "reddit"],
+  "license": "MIT",
+  "author": "Room 418 Team",
+  "homepage": "https://www.reddit.com/r/room_418_dev/"
+}

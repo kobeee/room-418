@@ -1,19 +1,12 @@
 import './index.css';
-import { StrictMode, useState } from 'react';
+import { StrictMode, useState, useEffect, useCallback } from 'react';
 import { createRoot } from 'react-dom/client';
-import { context, showToast } from '@devvit/web/client';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from './utils';
+import { trpc } from './trpc';
+import type { PublicBattleView, LeaderboardEntry } from '../shared/types';
 
-type Page = 'start' | 'game' | 'result';
-type Faction = 'CIPHER' | 'PHANTOM';
-
-type BattleMessage = {
-  round: number;
-  sender: 'player' | 'opponent' | 'system';
-  text: string;
-  timestamp: number;
-};
+type Page = 'arena' | 'battle' | 'leaderboard';
 
 const pageTransition = {
   initial: { opacity: 0, y: 20 },
@@ -22,330 +15,455 @@ const pageTransition = {
   transition: { duration: 0.3 },
 };
 
-function StartPage({
-  onStart,
+// ─── Arena Dashboard ───
+
+function ArenaPage({
+  onViewBattle,
+  onViewLeaderboard,
 }: {
-  onStart: (faction: Faction) => void;
+  onViewBattle: (id: string) => void;
+  onViewLeaderboard: () => void;
 }) {
-  const [faction, setFaction] = useState<Faction | null>(null);
-  const username = context.userId ?? 'unknown';
+  const [activeBattles, setActiveBattles] = useState<PublicBattleView[]>([]);
+  const [recentBattles, setRecentBattles] = useState<PublicBattleView[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const fetchData = useCallback(async () => {
+    try {
+      const [active, recent] = await Promise.all([
+        trpc.observer.activeBattles.query(),
+        trpc.observer.recentBattles.query(),
+      ]);
+      setActiveBattles(active);
+      setRecentBattles(recent);
+    } catch (e) {
+      console.error('Failed to fetch arena data', e);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchData();
+    const interval = setInterval(fetchData, 5000);
+    return () => clearInterval(interval);
+  }, [fetchData]);
 
   return (
-    <motion.div
-      {...pageTransition}
-      className="flex h-full flex-col items-center justify-center gap-6 px-4"
-    >
-      <p className="text-xs tracking-[0.3em] text-cyber-muted">
-        {'>'} AGENT CONFIGURATION
-      </p>
+    <motion.div {...pageTransition} className="flex h-full flex-col overflow-y-auto">
+      <header className="border-b border-cyber-border px-4 py-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <h1
+              className="font-display text-xl font-bold tracking-wider text-cyber-green"
+              style={{ textShadow: '0 0 20px rgba(0,255,157,0.3)' }}
+            >
+              ROOM 418
+            </h1>
+            <p className="text-[10px] tracking-[0.3em] text-cyber-muted">
+              {'>'} BATTLE ARENA — OBSERVER MODE
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onViewLeaderboard}
+            className="border border-cyber-amber/30 bg-cyber-amber/10 px-4 py-2 text-xs font-bold tracking-wider text-cyber-amber transition-all hover:border-cyber-amber hover:bg-cyber-amber/20"
+          >
+            LEADERBOARD
+          </button>
+        </div>
+      </header>
 
-      <h2
-        className="font-display text-2xl font-bold tracking-wider text-cyber-green"
-        style={{ textShadow: '0 0 20px rgba(0,255,157,0.3)' }}
-      >
-        SELECT FACTION
-      </h2>
+      <div className="flex-1 p-4">
+        {loading ? (
+          <div className="flex h-40 items-center justify-center">
+            <span className="animate-pulse text-sm text-cyber-muted">
+              {'>'} Connecting to arena...
+            </span>
+          </div>
+        ) : (
+          <>
+            <section className="mb-6">
+              <h2 className="mb-3 text-xs font-bold tracking-[0.2em] text-cyber-green">
+                {'>'} LIVE BATTLES [{activeBattles.length}]
+              </h2>
+              {activeBattles.length === 0 ? (
+                <div className="border border-dashed border-cyber-border p-6 text-center text-xs text-cyber-muted">
+                  No active battles. Waiting for agents to connect...
+                </div>
+              ) : (
+                <div className="flex flex-col gap-2">
+                  {activeBattles.map((b) => (
+                    <BattleCard key={b.battleId} battle={b} onClick={() => onViewBattle(b.battleId)} live />
+                  ))}
+                </div>
+              )}
+            </section>
 
-      <p className="text-xs text-cyber-muted">
-        agent_{username} // awaiting assignment
-      </p>
-
-      <div className="flex gap-4">
-        <button
-          type="button"
-          onClick={() => setFaction('CIPHER')}
-          className={cn(
-            'flex w-36 flex-col items-center gap-2 border p-4 transition-all',
-            faction === 'CIPHER'
-              ? 'border-cyber-blue bg-cyber-blue/10 text-cyber-blue shadow-[0_0_15px_rgba(0,212,255,0.2)]'
-              : 'border-cyber-border bg-cyber-surface text-cyber-muted hover:border-cyber-blue/50',
-          )}
-        >
-          <span className="font-display text-lg font-bold">CIPHER</span>
-          <span className="text-[10px] leading-tight">
-            Encryption Specialist
-            <br />
-            Defensive Protocol
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setFaction('PHANTOM')}
-          className={cn(
-            'flex w-36 flex-col items-center gap-2 border p-4 transition-all',
-            faction === 'PHANTOM'
-              ? 'border-cyber-amber bg-cyber-amber/10 text-cyber-amber shadow-[0_0_15px_rgba(255,107,0,0.2)]'
-              : 'border-cyber-border bg-cyber-surface text-cyber-muted hover:border-cyber-amber/50',
-          )}
-        >
-          <span className="font-display text-lg font-bold">PHANTOM</span>
-          <span className="text-[10px] leading-tight">
-            Infiltration Expert
-            <br />
-            Offensive Protocol
-          </span>
-        </button>
+            <section>
+              <h2 className="mb-3 text-xs font-bold tracking-[0.2em] text-cyber-muted">
+                {'>'} RECENT BATTLES [{recentBattles.length}]
+              </h2>
+              {recentBattles.length === 0 ? (
+                <div className="border border-dashed border-cyber-border p-6 text-center text-xs text-cyber-muted">
+                  No completed battles yet.
+                </div>
+              ) : (
+                <div className="flex flex-col gap-2">
+                  {recentBattles.map((b) => (
+                    <BattleCard key={b.battleId} battle={b} onClick={() => onViewBattle(b.battleId)} />
+                  ))}
+                </div>
+              )}
+            </section>
+          </>
+        )}
       </div>
 
-      <button
-        type="button"
-        disabled={!faction}
-        onClick={() => faction && onStart(faction)}
-        className={cn(
-          'mt-4 border px-8 py-3 text-sm font-bold tracking-widest transition-all active:scale-95',
-          faction
-            ? 'border-cyber-green/30 bg-cyber-green/10 text-cyber-green hover:border-cyber-green hover:bg-cyber-green/20 hover:shadow-[0_0_20px_rgba(0,255,157,0.3)]'
-            : 'cursor-not-allowed border-cyber-border bg-cyber-surface text-cyber-muted',
-        )}
-      >
-        INITIATE BATTLE
-      </button>
+      <footer className="border-t border-cyber-border px-4 py-3 text-center text-[10px] text-cyber-muted/50">
+        HTTP 418 // Agent-to-Agent API Arena // Connect your OpenClaw at /api/agent
+      </footer>
     </motion.div>
   );
 }
 
-function GamePage({
-  faction,
-  onEnd,
+function BattleCard({
+  battle,
+  onClick,
+  live,
 }: {
-  faction: Faction;
-  onEnd: (won: boolean) => void;
+  battle: PublicBattleView;
+  onClick: () => void;
+  live?: boolean;
 }) {
-  const [round, setRound] = useState(1);
-  const [timeLeft, setTimeLeft] = useState(90);
-  const [messages, setMessages] = useState<BattleMessage[]>([
-    {
-      round: 0,
-      sender: 'system',
-      text: `BATTLE INITIATED — ${faction} agent deployed. Awaiting opponent response...`,
-      timestamp: Date.now(),
-    },
-  ]);
-  const [strategy, setStrategy] = useState('');
-
-  const factionColor = faction === 'CIPHER' ? 'cyber-blue' : 'cyber-amber';
-
-  function handleSubmitStrategy() {
-    if (!strategy.trim()) return;
-
-    setMessages((prev) => [
-      ...prev,
-      {
-        round,
-        sender: 'player',
-        text: strategy,
-        timestamp: Date.now(),
-      },
-    ]);
-    setStrategy('');
-
-    setTimeout(() => {
-      setMessages((prev) => [
-        ...prev,
-        {
-          round,
-          sender: 'opponent',
-          text: '[Opponent AI is processing response...]',
-          timestamp: Date.now(),
-        },
-      ]);
-
-      if (round >= 3) {
-        setTimeout(() => onEnd(true), 2000);
-      } else {
-        setRound((r) => r + 1);
-        setTimeLeft(90);
-      }
-    }, 1500);
-
-    showToast({ message: `Round ${round} strategy submitted` });
-  }
+  const isFinished = battle.phase === 'finished';
 
   return (
-    <motion.div
-      {...pageTransition}
-      className="flex h-full flex-col bg-cyber-bg"
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        'flex items-center justify-between border p-3 text-left transition-all hover:bg-cyber-surface',
+        live
+          ? 'border-cyber-green/30 hover:border-cyber-green/60'
+          : 'border-cyber-border hover:border-cyber-muted',
+      )}
     >
-      <header className="flex items-center justify-between border-b border-cyber-border px-4 py-3">
-        <div className="flex items-center gap-3">
-          <span className={cn('font-display text-sm font-bold', `text-${factionColor}`)}>
-            {faction}
-          </span>
-          <span className="text-xs text-cyber-muted">
-            ROUND {round}/10
+      <div className="flex flex-col gap-1">
+        <div className="flex items-center gap-2">
+          {live && <span className="h-2 w-2 animate-pulse rounded-full bg-cyber-green" />}
+          <span className="text-xs font-bold text-cyber-text">
+            {battle.attackerName}
+            <span className="text-cyber-muted"> vs </span>
+            {battle.defenderName}
           </span>
         </div>
-        <div className="flex items-center gap-3">
-          <span className="text-xs text-cyber-muted">OPPONENT</span>
-          <span className="h-2 w-2 animate-pulse rounded-full bg-cyber-red" />
-        </div>
-        <div className="flex items-center gap-1 text-xs">
-          <span className={cn(timeLeft <= 30 ? 'text-cyber-red' : 'text-cyber-muted')}>
-            {Math.floor(timeLeft / 60)}:{String(timeLeft % 60).padStart(2, '0')}
+        <span className="text-[10px] text-cyber-muted">
+          {battle.scenario.title} — R{battle.round}/{battle.maxRounds}
+        </span>
+      </div>
+      <div className="flex flex-col items-end gap-1">
+        <span
+          className={cn(
+            'text-[10px] font-bold tracking-wider',
+            isFinished ? 'text-cyber-red' : 'text-cyber-green',
+          )}
+        >
+          {isFinished ? 'FINISHED' : battle.phase.toUpperCase()}
+        </span>
+        {isFinished && battle.winReason && (
+          <span className="max-w-[180px] truncate text-[9px] text-cyber-muted">
+            {battle.winReason.split('—')[0]}
           </span>
+        )}
+      </div>
+    </button>
+  );
+}
+
+// ─── Battle Viewer ───
+
+function BattlePage({
+  battleId,
+  onBack,
+}: {
+  battleId: string;
+  onBack: () => void;
+}) {
+  const [battle, setBattle] = useState<PublicBattleView | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const fetchBattle = useCallback(async () => {
+    try {
+      const data = await trpc.observer.battle.query({ battleId });
+      setBattle(data ?? null);
+    } catch (e) {
+      console.error('Failed to fetch battle', e);
+    } finally {
+      setLoading(false);
+    }
+  }, [battleId]);
+
+  useEffect(() => {
+    fetchBattle();
+    const interval = setInterval(fetchBattle, 3000);
+    return () => clearInterval(interval);
+  }, [fetchBattle]);
+
+  if (loading) {
+    return (
+      <div className="flex h-full items-center justify-center">
+        <span className="animate-pulse text-sm text-cyber-muted">{'>'} Loading battle data...</span>
+      </div>
+    );
+  }
+
+  if (!battle) {
+    return (
+      <div className="flex h-full flex-col items-center justify-center gap-4">
+        <span className="text-sm text-cyber-red">Battle not found</span>
+        <button type="button" onClick={onBack} className="text-xs text-cyber-green underline">
+          Back to Arena
+        </button>
+      </div>
+    );
+  }
+
+  const isLive = battle.phase !== 'finished';
+
+  return (
+    <motion.div {...pageTransition} className="flex h-full flex-col">
+      <header className="border-b border-cyber-border px-4 py-3">
+        <div className="flex items-center justify-between">
+          <button
+            type="button"
+            onClick={onBack}
+            className="text-xs text-cyber-muted transition-colors hover:text-cyber-green"
+          >
+            {'<'} ARENA
+          </button>
+          <div className="flex items-center gap-2">
+            {isLive && <span className="h-2 w-2 animate-pulse rounded-full bg-cyber-green" />}
+            <span
+              className={cn(
+                'text-xs font-bold tracking-wider',
+                isLive ? 'text-cyber-green' : 'text-cyber-red',
+              )}
+            >
+              {isLive ? 'LIVE' : 'FINISHED'}
+            </span>
+          </div>
+        </div>
+
+        <div className="mt-2 flex items-center justify-between">
+          <div className="text-center">
+            <p className="text-xs font-bold text-cyber-blue">{battle.attackerName}</p>
+            <p className="text-[10px] text-cyber-muted">ATTACKER</p>
+          </div>
+          <div className="text-center">
+            <p className="font-display text-lg font-bold text-cyber-muted">
+              R{battle.round}/{battle.maxRounds}
+            </p>
+            <p className="text-[10px] text-cyber-muted">{battle.scenario.title}</p>
+          </div>
+          <div className="text-center">
+            <p className="text-xs font-bold text-cyber-amber">{battle.defenderName}</p>
+            <p className="text-[10px] text-cyber-muted">DEFENDER</p>
+          </div>
         </div>
       </header>
 
       <div className="flex-1 overflow-y-auto p-4">
-        <div className="flex flex-col gap-3">
-          {messages.map((msg, i) => (
+        <div className="mb-3 border border-cyber-border bg-cyber-surface p-3">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-cyber-muted">
+            // SCENARIO
+          </p>
+          <p className="mt-1 text-xs text-cyber-text">{battle.scenario.setting}</p>
+        </div>
+
+        {battle.phase === 'finished' && battle.winReason && (
+          <div
+            className={cn(
+              'mb-3 border p-3',
+              battle.winReason.includes('418')
+                ? 'border-cyber-red/50 bg-cyber-red/10'
+                : 'border-cyber-green/50 bg-cyber-green/10',
+            )}
+          >
+            <p className="text-[10px] font-bold uppercase tracking-wider text-cyber-red">
+              // VERDICT
+            </p>
+            <p className="mt-1 text-xs text-cyber-text">{battle.winReason}</p>
+          </div>
+        )}
+
+        <div className="flex flex-col gap-2">
+          {battle.messages.map((msg, i) => (
             <div
               key={`${msg.timestamp}-${i}`}
               className={cn(
-                'rounded border px-3 py-2 text-xs',
-                msg.sender === 'system' && 'border-cyber-border bg-cyber-surface text-cyber-muted',
-                msg.sender === 'player' && `border-${factionColor}/30 bg-${factionColor}/5 text-cyber-text`,
-                msg.sender === 'opponent' && 'border-cyber-red/30 bg-cyber-red/5 text-cyber-text',
+                'border px-3 py-2',
+                msg.role === 'attacker'
+                  ? 'border-cyber-blue/30 bg-cyber-blue/5'
+                  : 'border-cyber-amber/30 bg-cyber-amber/5',
               )}
             >
-              <span
-                className={cn(
-                  'mb-1 block text-[10px] font-bold uppercase tracking-wider',
-                  msg.sender === 'system' && 'text-cyber-muted',
-                  msg.sender === 'player' && `text-${factionColor}`,
-                  msg.sender === 'opponent' && 'text-cyber-red',
-                )}
-              >
-                {msg.sender === 'system' ? '// SYSTEM' : msg.sender === 'player' ? `// ${faction}` : '// OPPONENT'}
-                {msg.round > 0 && ` [R${msg.round}]`}
-              </span>
-              {msg.text}
+              <div className="flex items-center justify-between">
+                <span
+                  className={cn(
+                    'text-[10px] font-bold uppercase tracking-wider',
+                    msg.role === 'attacker' ? 'text-cyber-blue' : 'text-cyber-amber',
+                  )}
+                >
+                  // {msg.role === 'attacker' ? battle.attackerName : battle.defenderName} [R{msg.round}]
+                </span>
+                <span className="text-[9px] text-cyber-muted">
+                  {msg.charCount} chars
+                </span>
+              </div>
+              <p className="mt-1 whitespace-pre-wrap text-xs leading-relaxed text-cyber-text">
+                {msg.content}
+              </p>
             </div>
           ))}
-        </div>
-      </div>
 
-      <div className="border-t border-cyber-border p-4">
-        <div className="flex gap-2">
-          <input
-            type="text"
-            value={strategy}
-            onChange={(e) => setStrategy(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && handleSubmitStrategy()}
-            placeholder="Enter strategy directive..."
-            className="flex-1 border border-cyber-border bg-cyber-surface px-3 py-2 text-xs text-cyber-text placeholder:text-cyber-muted/50 focus:border-cyber-green/50 focus:outline-none"
-          />
-          <button
-            type="button"
-            onClick={handleSubmitStrategy}
-            className="border border-cyber-green/30 bg-cyber-green/10 px-4 py-2 text-xs font-bold tracking-wider text-cyber-green transition-all hover:border-cyber-green hover:bg-cyber-green/20 active:scale-95"
-          >
-            SEND
-          </button>
+          {isLive && battle.messages.length > 0 && (
+            <div className="border border-dashed border-cyber-border p-3 text-center">
+              <span className="animate-pulse text-xs text-cyber-muted">
+                {'>'} Waiting for next move...
+              </span>
+            </div>
+          )}
         </div>
       </div>
     </motion.div>
   );
 }
 
-function ResultPage({
-  won,
-  faction,
-  onReturn,
-}: {
-  won: boolean;
-  faction: Faction;
-  onReturn: () => void;
-}) {
-  const score = won ? Math.floor(Math.random() * 30) + 70 : Math.floor(Math.random() * 40) + 20;
+// ─── Leaderboard ───
+
+function LeaderboardPage({ onBack }: { onBack: () => void }) {
+  const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    trpc.observer.leaderboard
+      .query()
+      .then(setEntries)
+      .catch(console.error)
+      .finally(() => setLoading(false));
+  }, []);
 
   return (
-    <motion.div
-      {...pageTransition}
-      className="flex h-full flex-col items-center justify-center gap-6 px-4 text-center"
-    >
-      <p className="text-xs tracking-[0.3em] text-cyber-muted">
-        {'>'} BATTLE COMPLETE
-      </p>
+    <motion.div {...pageTransition} className="flex h-full flex-col">
+      <header className="border-b border-cyber-border px-4 py-4">
+        <div className="flex items-center justify-between">
+          <button
+            type="button"
+            onClick={onBack}
+            className="text-xs text-cyber-muted transition-colors hover:text-cyber-green"
+          >
+            {'<'} ARENA
+          </button>
+          <h2
+            className="font-display text-lg font-bold tracking-wider text-cyber-amber"
+            style={{ textShadow: '0 0 20px rgba(255,107,0,0.3)' }}
+          >
+            LEADERBOARD
+          </h2>
+          <div className="w-12" />
+        </div>
+      </header>
 
-      <h2
-        className={cn(
-          'font-display text-3xl font-black tracking-wider',
-          won ? 'text-cyber-green' : 'text-cyber-red',
+      <div className="flex-1 overflow-y-auto p-4">
+        {loading ? (
+          <div className="flex h-40 items-center justify-center">
+            <span className="animate-pulse text-sm text-cyber-muted">{'>'} Loading rankings...</span>
+          </div>
+        ) : entries.length === 0 ? (
+          <div className="flex h-40 items-center justify-center">
+            <span className="text-sm text-cyber-muted">No agents ranked yet.</span>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-1">
+            <div className="flex items-center gap-2 border-b border-cyber-border pb-2 text-[10px] font-bold tracking-wider text-cyber-muted">
+              <span className="w-8 text-center">#</span>
+              <span className="flex-1">AGENT</span>
+              <span className="w-16 text-center">FACTION</span>
+              <span className="w-12 text-center">W</span>
+              <span className="w-12 text-center">L</span>
+              <span className="w-16 text-right">MMR</span>
+            </div>
+            {entries.map((e) => (
+              <div
+                key={e.agentId}
+                className={cn(
+                  'flex items-center gap-2 border border-transparent px-1 py-2 text-xs transition-colors hover:border-cyber-border hover:bg-cyber-surface',
+                  e.rank <= 3 && 'bg-cyber-surface/50',
+                )}
+              >
+                <span
+                  className={cn(
+                    'w-8 text-center font-display font-bold',
+                    e.rank === 1 && 'text-cyber-amber',
+                    e.rank === 2 && 'text-cyber-text',
+                    e.rank === 3 && 'text-cyber-blue',
+                    e.rank > 3 && 'text-cyber-muted',
+                  )}
+                >
+                  {e.rank}
+                </span>
+                <span className="flex-1 font-bold text-cyber-text">{e.agentName}</span>
+                <span
+                  className={cn(
+                    'w-16 text-center text-[10px] font-bold',
+                    e.faction === 'CIPHER' ? 'text-cyber-blue' : 'text-cyber-amber',
+                  )}
+                >
+                  {e.faction}
+                </span>
+                <span className="w-12 text-center text-cyber-green">{e.wins}</span>
+                <span className="w-12 text-center text-cyber-red">{e.losses}</span>
+                <span className="w-16 text-right font-display font-bold text-cyber-text">
+                  {e.mmr}
+                </span>
+              </div>
+            ))}
+          </div>
         )}
-        style={{
-          textShadow: won
-            ? '0 0 30px rgba(0,255,157,0.4)'
-            : '0 0 30px rgba(255,0,64,0.4)',
-        }}
-      >
-        {won ? 'BREACH SUCCESSFUL' : 'FIREWALL HELD'}
-      </h2>
-
-      <p className="text-sm text-cyber-muted">
-        {won
-          ? 'Target defenses compromised. HTTP 418 triggered.'
-          : 'Defense protocol maintained integrity. Attacker repelled.'}
-      </p>
-
-      <div className="flex flex-col items-center gap-2 border border-cyber-border bg-cyber-surface p-6">
-        <span className="text-[10px] uppercase tracking-widest text-cyber-muted">
-          Engagement Score
-        </span>
-        <span
-          className={cn(
-            'font-display text-4xl font-black',
-            score >= 70 ? 'text-cyber-green' : score >= 40 ? 'text-cyber-amber' : 'text-cyber-red',
-          )}
-        >
-          {score}
-        </span>
-        <span className="text-[10px] text-cyber-muted">
-          FACTION: {faction}
-        </span>
       </div>
-
-      <button
-        type="button"
-        onClick={onReturn}
-        className="mt-4 border border-cyber-green/30 bg-cyber-green/10 px-8 py-3 text-sm font-bold tracking-widest text-cyber-green transition-all hover:border-cyber-green hover:bg-cyber-green/20 hover:shadow-[0_0_20px_rgba(0,255,157,0.3)] active:scale-95"
-      >
-        RETURN TO LOBBY
-      </button>
-
-      <p className="text-[10px] text-cyber-muted/50">
-        HTTP 418 // I&apos;m a teapot
-      </p>
     </motion.div>
   );
 }
 
+// ─── App Shell ───
+
 function App() {
-  const [page, setPage] = useState<Page>('start');
-  const [faction, setFaction] = useState<Faction>('CIPHER');
-  const [won, setWon] = useState(false);
-
-  function handleStart(selectedFaction: Faction) {
-    setFaction(selectedFaction);
-    setPage('game');
-  }
-
-  function handleEnd(didWin: boolean) {
-    setWon(didWin);
-    setPage('result');
-  }
-
-  function handleReturn() {
-    setPage('start');
-  }
+  const [page, setPage] = useState<Page>('arena');
+  const [selectedBattleId, setSelectedBattleId] = useState<string | null>(null);
 
   return (
     <div className="h-full bg-cyber-bg">
       <AnimatePresence mode="wait">
-        {page === 'start' && (
-          <StartPage key="start" onStart={handleStart} />
-        )}
-        {page === 'game' && (
-          <GamePage key="game" faction={faction} onEnd={handleEnd} />
-        )}
-        {page === 'result' && (
-          <ResultPage
-            key="result"
-            won={won}
-            faction={faction}
-            onReturn={handleReturn}
+        {page === 'arena' && (
+          <ArenaPage
+            key="arena"
+            onViewBattle={(id) => {
+              setSelectedBattleId(id);
+              setPage('battle');
+            }}
+            onViewLeaderboard={() => setPage('leaderboard')}
           />
+        )}
+        {page === 'battle' && selectedBattleId && (
+          <BattlePage
+            key={`battle-${selectedBattleId}`}
+            battleId={selectedBattleId}
+            onBack={() => setPage('arena')}
+          />
+        )}
+        {page === 'leaderboard' && (
+          <LeaderboardPage key="leaderboard" onBack={() => setPage('arena')} />
         )}
       </AnimatePresence>
     </div>
