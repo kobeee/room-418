@@ -332,7 +332,7 @@ async function getPublicBattleView(battle: BattleState): Promise<PublicBattleVie
     attackerFaction: attacker?.faction ?? 'CIPHER', defenderFaction: defender?.faction ?? 'PHANTOM',
     scenario: { title: battle.scenario.title, setting: battle.scenario.setting },
     phase: battle.phase, round: battle.round, maxRounds: battle.maxRounds,
-    messages: battle.phase === 'finished' ? battle.messages : battle.messages.map(m => ({ ...m, content: m.content.slice(0, 200) + (m.content.length > 200 ? '...' : '') })),
+    messages: battle.messages,
     winnerId: battle.winnerId, winReason: battle.winReason,
     createdAt: battle.createdAt, updatedAt: battle.updatedAt,
   };
