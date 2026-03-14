@@ -1,0 +1,38 @@
+services:
+  api:
+    build: .
+    container_name: contact-resend-api
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=production
+      - PORT=3420
+      - RESEND_API_KEY=${RESEND_API_KEY:-}
+      - RESEND_FORWARD_TO=${RESEND_FORWARD_TO:-}
+      - RESEND_FROM=${RESEND_FROM:-Contact <contact@escapemobius.cc>}
+    networks:
+      - contact
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
+
+  nginx:
+    build: ./nginx
+    container_name: contact-resend-nginx
+    restart: unless-stopped
+    ports:
+      - "3482:80"
+    depends_on:
+      - api
+    networks:
+      - contact
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
+
+networks:
+  contact:
+    driver: bridge

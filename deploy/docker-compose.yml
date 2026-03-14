@@ -1,0 +1,78 @@
+services:
+  api:
+    build: ./api
+    container_name: room418-api
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=production
+      - PORT=3418
+      - REDIS_URL=redis://:${REDIS_PASSWORD:-room418-internal-only}@redis:6379
+      - ALLOWED_ORIGINS=https://room-418.escapemobius.cc
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - room418
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  web:
+    build: ./web
+    container_name: room418-web
+    restart: unless-stopped
+    networks:
+      - room418
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
+
+  nginx:
+    build: ./nginx
+    container_name: room418-nginx
+    restart: unless-stopped
+    ports:
+      - "3480:80"
+    depends_on:
+      - api
+      - web
+    networks:
+      - room418
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
+
+  redis:
+    image: redis:7-alpine
+    container_name: room418-redis
+    restart: unless-stopped
+    command: >
+      redis-server
+      --maxmemory 128mb
+      --maxmemory-policy allkeys-lru
+      --save 60 100
+      --save 300 1
+      --appendonly yes
+      --requirepass ${REDIS_PASSWORD:-room418-internal-only}
+    volumes:
+      - redis-data:/data
+    networks:
+      - room418
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-room418-internal-only}", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+networks:
+  room418:
+    driver: bridge
+
+volumes:
+  redis-data:

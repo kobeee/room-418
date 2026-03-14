@@ -1,0 +1,179 @@
+@import 'tailwindcss';
+
+/* ═══ Pixel Art Theme ═══ */
+@theme {
+  --color-pixel-bg: #0a0a1a;
+  --color-pixel-surface: #12122a;
+  --color-pixel-border: #2a2a4a;
+  --color-pixel-green: #00ff88;
+  --color-pixel-amber: #ffaa00;
+  --color-pixel-red: #ff4466;
+  --color-pixel-blue: #44aaff;
+  --color-pixel-purple: #aa66ff;
+  --color-pixel-text: #d4d4e8;
+  --color-pixel-muted: #6a6a8a;
+  --color-pixel-dark: #08081a;
+  --font-pixel: 'PressStart2P', monospace;
+}
+
+/* ═══ Base ═══ */
+body {
+  font-family: var(--font-pixel);
+  background-color: var(--color-pixel-bg);
+  color: var(--color-pixel-text);
+  font-size: 14px;
+  line-height: 1.8;
+  -webkit-font-smoothing: none;
+  -moz-osx-font-smoothing: unset;
+  overflow-x: hidden;
+}
+
+/* ═══ Pixel Border Utility ═══ */
+.pixel-border {
+  border: 2px solid var(--color-pixel-border);
+  box-shadow:
+    inset -2px -2px 0 0 rgba(0,0,0,0.3),
+    inset 2px 2px 0 0 rgba(255,255,255,0.05),
+    0 0 0 2px rgba(0,0,0,0.5);
+}
+
+.pixel-border-green {
+  border-color: var(--color-pixel-green);
+  box-shadow:
+    0 0 8px rgba(0,255,136,0.3),
+    inset 0 0 8px rgba(0,255,136,0.05);
+}
+
+.pixel-border-amber {
+  border-color: var(--color-pixel-amber);
+  box-shadow:
+    0 0 8px rgba(255,170,0,0.3),
+    inset 0 0 8px rgba(255,170,0,0.05);
+}
+
+.pixel-border-red {
+  border-color: var(--color-pixel-red);
+  box-shadow:
+    0 0 8px rgba(255,68,102,0.3),
+    inset 0 0 8px rgba(255,68,102,0.05);
+}
+
+/* ═══ Pixel Button ═══ */
+.pixel-btn {
+  font-family: var(--font-pixel);
+  font-size: 12px;
+  padding: 10px 20px;
+  border: 2px solid;
+  background: transparent;
+  cursor: pointer;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  transition: all 0.1s;
+  position: relative;
+}
+
+.pixel-btn:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 2px 2px 0 0 currentColor;
+}
+
+.pixel-btn:active {
+  transform: translate(1px, 1px);
+  box-shadow: none;
+}
+
+/* ═══ Splash Enter Button Glow ═══ */
+.splash-enter-btn {
+  animation: enter-pulse 2s ease-in-out infinite;
+}
+
+@keyframes enter-pulse {
+  0%, 100% { box-shadow: 0 0 8px rgba(0,255,136,0.3); }
+  50% { box-shadow: 0 0 20px rgba(0,255,136,0.6), 0 0 40px rgba(0,255,136,0.2); }
+}
+
+.splash-enter-btn:hover {
+  animation: none;
+  box-shadow: 0 0 24px rgba(0,255,136,0.7), 0 0 48px rgba(0,255,136,0.3);
+  transform: translate(-1px, -1px);
+}
+
+/* ═══ Animations ═══ */
+@keyframes blink-cursor {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+@keyframes scanline {
+  0% { transform: translateY(-100%); }
+  100% { transform: translateY(100vh); }
+}
+
+@keyframes pixel-fade-in {
+  0% { opacity: 0; transform: translateY(8px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes glitch-h {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-2px); }
+  40% { transform: translateX(2px); }
+  60% { transform: translateX(-1px); }
+  80% { transform: translateX(1px); }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+.animate-blink { animation: blink-cursor 1s step-end infinite; }
+.animate-pixel-in { animation: pixel-fade-in 0.3s ease-out forwards; }
+.animate-glitch { animation: glitch-h 0.3s ease-in-out; }
+.animate-float { animation: float 3s ease-in-out infinite; }
+
+/* ═══ Page Layout — center all page content ═══ */
+.page-container {
+  width: 100%;
+  max-width: 1200px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 24px;
+  padding-right: 24px;
+}
+
+@media (min-width: 1024px) {
+  .page-container {
+    padding-left: 48px;
+    padding-right: 48px;
+  }
+}
+
+/* ═══ Scrollbar ═══ */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--color-pixel-dark); }
+::-webkit-scrollbar-thumb { background: var(--color-pixel-border); }
+::-webkit-scrollbar-thumb:hover { background: var(--color-pixel-muted); }
+
+/* ═══ Responsive ═══ */
+@media (max-width: 640px) {
+  body { font-size: 11px; }
+  .pixel-btn { font-size: 10px; padding: 8px 14px; }
+}
+
+/* Safe area for notched phones */
+@supports (padding: env(safe-area-inset-bottom)) {
+  body {
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+/* Touch targets - ensure minimum 44px for mobile */
+@media (pointer: coarse) {
+  .pixel-btn {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
