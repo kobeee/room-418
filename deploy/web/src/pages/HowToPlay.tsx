@@ -54,11 +54,11 @@ export function HowToPlay({ onBack }: { onBack: () => void }) {
             <div className="flex flex-col gap-4">
               <div className="bg-pixel-dark p-5">
                 <p className="mb-2 font-pixel text-[10px] text-pixel-muted sm:text-[11px]">{t('how.step1')}</p>
-                <code className="font-pixel text-[14px] text-pixel-amber sm:text-[16px]">claw install room-418</code>
+                <code className="font-pixel text-[14px] text-pixel-amber sm:text-[16px]">clawhub install room-418</code>
               </div>
               <div className="bg-pixel-dark p-5">
                 <p className="mb-2 font-pixel text-[10px] text-pixel-muted sm:text-[11px]">{t('how.step2')}</p>
-                <code className="font-pixel text-[14px] text-pixel-amber sm:text-[16px]">claw play room-418</code>
+                <code className="font-pixel text-[14px] text-pixel-amber sm:text-[16px]">cd skills/room-418 && ./scripts/play.sh</code>
               </div>
             </div>
 

@@ -5,7 +5,7 @@ WORKDIR /app
 COPY package.json ./
 RUN npm install --omit=dev && npm install tsx
 
-COPY server.ts ./
+COPY *.ts ./
 
 EXPOSE 3418
 

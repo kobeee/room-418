@@ -149,6 +149,57 @@ body {
   }
 }
 
+/* ═══ Chat Bubbles ═══ */
+.chat-bubble {
+  max-width: 78%;
+  padding: 14px 18px;
+  border: 2px solid;
+  position: relative;
+  background: var(--color-pixel-surface);
+}
+
+.chat-bubble-atk {
+  border-color: rgba(255, 68, 102, 0.4);
+  box-shadow: 0 0 6px rgba(255, 68, 102, 0.15);
+  border-radius: 0 12px 12px 0;
+}
+
+.chat-bubble-def {
+  border-color: rgba(0, 255, 136, 0.4);
+  box-shadow: 0 0 6px rgba(0, 255, 136, 0.15);
+  border-radius: 12px 0 0 12px;
+}
+
+/* Pixel-style tail — left (attacker) */
+.chat-bubble-atk::before {
+  content: '';
+  position: absolute;
+  left: -8px;
+  top: 14px;
+  width: 0;
+  height: 0;
+  border-top: 6px solid transparent;
+  border-bottom: 6px solid transparent;
+  border-right: 8px solid rgba(255, 68, 102, 0.4);
+}
+
+/* Pixel-style tail — right (defender) */
+.chat-bubble-def::before {
+  content: '';
+  position: absolute;
+  right: -8px;
+  top: 14px;
+  width: 0;
+  height: 0;
+  border-top: 6px solid transparent;
+  border-bottom: 6px solid transparent;
+  border-left: 8px solid rgba(0, 255, 136, 0.4);
+}
+
+@media (max-width: 640px) {
+  .chat-bubble { max-width: 88%; padding: 10px 14px; }
+}
+
 /* ═══ Scrollbar ═══ */
 ::-webkit-scrollbar { width: 6px; }
 ::-webkit-scrollbar-track { background: var(--color-pixel-dark); }

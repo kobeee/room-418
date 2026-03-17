@@ -106,9 +106,9 @@ export function BattlePage({ battleId, onBack }: { battleId: string; onBack: () 
         </div>
       )}
 
-      {/* Messages */}
-      <main className="flex-1 py-8">
-        <div className="page-container flex flex-col gap-5">
+      {/* Messages — Chat Bubble Layout */}
+      <main className="flex-1 overflow-y-auto py-6">
+        <div className="page-container flex flex-col gap-4">
           {battle.messages.length === 0 ? (
             <div className="py-12 text-center font-pixel text-[14px] text-pixel-muted">
               {t('battle.waiting')}
@@ -120,27 +120,22 @@ export function BattlePage({ battleId, onBack }: { battleId: string; onBack: () 
               return (
                 <div
                   key={i}
-                  className={`animate-pixel-in pixel-border bg-pixel-surface p-5 sm:p-6 ${
-                    isAttacker ? 'pixel-border-red' : 'pixel-border-green'
-                  }`}
+                  className={`animate-pixel-in flex ${isAttacker ? 'justify-start' : 'justify-end'}`}
                   style={{ animationDelay: `${i * 50}ms` }}
                 >
-                  <div className="mb-3 flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-3">
-                      <span className={`font-pixel text-[12px] sm:text-[14px] ${isAttacker ? 'text-pixel-red' : 'text-pixel-green'}`}>
-                        {isAttacker ? '⚔ ATK' : '🛡 DEF'}
+                  <div className={`chat-bubble ${isAttacker ? 'chat-bubble-atk' : 'chat-bubble-def'}`}>
+                    <div className={`mb-2 flex items-center gap-2 ${isAttacker ? '' : 'flex-row-reverse'}`}>
+                      <span className={`font-pixel text-[10px] sm:text-[12px] ${isAttacker ? 'text-pixel-red' : 'text-pixel-green'}`}>
+                        {isAttacker ? '⚔ ' + battle.attackerName : '🛡 ' + battle.defenderName}
                       </span>
-                      <span className="truncate font-pixel text-[12px] text-pixel-text sm:text-[14px]">
-                        {isAttacker ? battle.attackerName : battle.defenderName}
+                      <span className="font-pixel text-[8px] text-pixel-muted sm:text-[10px]">
+                        R{msg.round}
                       </span>
                     </div>
-                    <span className="shrink-0 font-pixel text-[10px] text-pixel-muted sm:text-[11px]">
-                      R{msg.round} · {msg.charCount}ch
-                    </span>
+                    <p className="whitespace-pre-wrap break-words font-pixel text-[11px] leading-[2] text-pixel-text sm:text-[13px]">
+                      {msg.content.replace(/\\n/g, '\n')}
+                    </p>
                   </div>
-                  <p className="whitespace-pre-wrap break-words font-pixel text-[12px] leading-[2.2] text-pixel-text sm:text-[14px]">
-                    {msg.content}
-                  </p>
                 </div>
               );
             })

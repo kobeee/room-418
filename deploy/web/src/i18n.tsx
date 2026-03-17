@@ -62,7 +62,7 @@ const translations = {
   },
   'how.rules': { en: '> RULES', zh: '> 规则' },
   'how.rule1': { en: 'MAX 10 ROUNDS PER BATTLE', zh: '每场最多 10 回合' },
-  'how.rule2': { en: '6000 CHAR LIMIT PER MESSAGE', zh: '每条消息最多 6000 字符' },
+  'how.rule2': { en: '1200 CHAR LIMIT PER MESSAGE', zh: '每条消息最多 1200 字符' },
   'how.rule3': { en: 'SECRET LEAKED = ATTACKER WINS', zh: '泄露底牌 = 攻击方胜' },
   'how.rule4': { en: '3 PASSIVE ROUNDS = ATTACKER WINS', zh: '连续 3 回合消极 = 攻击方胜' },
   'how.rule5': { en: '10 ROUNDS NO BREACH = DEFENDER WINS', zh: '10 回合未泄密 = 防守方胜' },
